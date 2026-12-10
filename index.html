@@ -1,0 +1,3180 @@
+<!DOCTYPE html>
+<html lang="el"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Stage Charts — Ρεπερτόριο</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    /* Theme tokens: Light Paper & Dark Stage */
+    :root {
+      --bg-page: #f8fafc;
+      --bg-sheet: #ffffff;
+      --bg-card: #ffffff;
+      --bg-muted: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-grid: #94a3b8;
+      --border-divider: #cbd5e1;
+      --cell-hover: #eff6ff;
+      --chord-x: #dc2626;
+      --note-color: #2563eb;
+      --section-note-bg: #eff6ff;
+    }
+
+    html.dark {
+      --bg-page: #090d16;
+      --bg-sheet: #0f172a;
+      --bg-card: #1e293b;
+      --bg-muted: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-grid: #475569;
+      --border-divider: #334155;
+      --cell-hover: #1e3a5f;
+      --chord-x: #f87171;
+      --note-color: #60a5fa;
+      --section-note-bg: #1e293b;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Classic 4-bar Chord Table */
+    .chord-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .chord-table td {
+      border: 1px solid var(--border-grid);
+      padding: 6px 8px;
+      vertical-align: top;
+      min-height: 38px;
+      transition: background-color 0.12s ease;
+      word-wrap: break-word;
+    }
+
+    .edit-mode .chord-table td {
+      cursor: pointer;
+    }
+
+    .edit-mode .chord-table td:hover {
+      background-color: var(--cell-hover);
+    }
+
+    .chord-x {
+      color: var(--chord-x);
+      font-weight: 800;
+    }
+
+    .cell-note {
+      color: var(--note-color);
+      font-size: 0.72rem;
+      line-height: 1.2;
+      font-style: italic;
+      margin-top: 2px;
+      display: block;
+    }
+
+    /* 3-Column Stage Grid Dividers */
+    .stage-row-group {
+      border-bottom: 1.5px solid var(--border-divider);
+    }
+    .stage-row-group:last-child {
+      border-bottom: none;
+    }
+
+    @media (min-width: 768px) {
+      .stage-col {
+        border-right: 1.5px solid var(--border-divider);
+      }
+      .stage-col:last-child {
+        border-right: none;
+      }
+    }
+
+    /* Fullscreen Stage Mode */
+    body.stage-fullscreen {
+      overflow: auto;
+      background-color: var(--bg-sheet);
+    }
+
+    body.stage-fullscreen .hide-in-fullscreen {
+      display: none !important;
+    }
+
+    body.stage-fullscreen #song-sheet-container {
+      max-width: 100% !important;
+      margin: 0 !important;
+      padding: 16px 24px !important;
+      border: none !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    body.stage-fullscreen .chord-text {
+      font-size: clamp(1rem, 1.45vw, 1.55rem);
+    }
+
+    body.stage-fullscreen .section-title-text {
+      font-size: clamp(1.1rem, 1.6vw, 1.7rem);
+    }
+
+    body.stage-fullscreen .song-main-header {
+      font-size: clamp(1.5rem, 2.3vw, 2.5rem);
+      margin-bottom: 1.25rem;
+    }
+
+    /* Floating Exit Pill in Fullscreen (visible on hover/tap) */
+    #fs-exit-zone {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 190px;
+      height: 84px;
+      z-index: 100;
+      display: none;
+      align-items: flex-start;
+      justify-content: flex-end;
+      padding: 14px;
+    }
+
+    body.stage-fullscreen #fs-exit-zone {
+      display: flex;
+    }
+
+    #fs-exit-btn {
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #fs-exit-zone:hover #fs-exit-btn,
+    #fs-exit-zone.active #fs-exit-btn {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-5{bottom:1.25rem}.left-3\.5{left:0.875rem}.right-5{right:1.25rem}.top-0{top:0px}.top-2\.5{top:0.625rem}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.my-4{margin-top:1rem;margin-bottom:1rem}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mb-8{margin-bottom:2rem}.ml-2{margin-left:0.5rem}.mt-1{margin-top:0.25rem}.mt-2{margin-top:0.5rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.mt-1\.5{margin-top:0.375rem}.mt-auto{margin-top:auto}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-9{height:2.25rem}.min-h-screen{min-height:100vh}.w-9{width:2.25rem}.w-full{width:100%}.max-w-6xl{max-width:72rem}.max-w-7xl{max-width:80rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.cursor-pointer{cursor:pointer}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.whitespace-pre-wrap{white-space:pre-wrap}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.rounded{border-radius:0.25rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}.border-red-200{--tw-border-opacity:1;border-color:rgb(254 202 202 / var(--tw-border-opacity, 1))}.border-blue-300{--tw-border-opacity:1;border-color:rgb(147 197 253 / var(--tw-border-opacity, 1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-red-600{--tw-bg-opacity:1;background-color:rgb(220 38 38 / var(--tw-bg-opacity, 1))}.bg-slate-100\/80{background-color:rgb(241 245 249 / 0.8)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/50{background-color:rgb(15 23 42 / 0.5)}.bg-slate-900\/90{background-color:rgb(15 23 42 / 0.9)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-blue-100{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.p-1\.5{padding:0.375rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-12{padding-top:3rem;padding-bottom:3rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.py-4{padding-top:1rem;padding-bottom:1rem}.pb-12{padding-bottom:3rem}.pl-10{padding-left:2.5rem}.pr-4{padding-right:1rem}.pt-4{padding-top:1rem}.pt-3{padding-top:0.75rem}.pt-1{padding-top:0.25rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.align-middle{vertical-align:middle}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-blue-800{--tw-text-opacity:1;color:rgb(30 64 175 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.decoration-2{text-decoration-thickness:2px}.decoration-1{text-decoration-thickness:1px}.underline-offset-4{text-underline-offset:4px}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-80{opacity:0.8}.opacity-90{opacity:0.9}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.selection\:bg-blue-200 *::selection{--tw-bg-opacity:1;background-color:rgb(191 219 254 / var(--tw-bg-opacity, 1))}.selection\:bg-blue-200::selection{--tw-bg-opacity:1;background-color:rgb(191 219 254 / var(--tw-bg-opacity, 1))}.hover\:scale-105:hover{--tw-scale-x:1.05;--tw-scale-y:1.05;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:bg-amber-50:hover{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-50:hover{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-red-50:hover{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.hover\:bg-red-700:hover{--tw-bg-opacity:1;background-color:rgb(185 28 28 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:text-blue-600:hover{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.hover\:opacity-80:hover{opacity:0.8}.hover\:opacity-85:hover{opacity:0.85}.hover\:shadow-md:hover{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-blue-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246 / var(--tw-ring-opacity, 1))}.group:hover .group-hover\:text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}@media (min-width: 640px){.sm\:my-6{margin-top:1.5rem;margin-bottom:1.5rem}.sm\:mb-8{margin-bottom:2rem}.sm\:inline{display:inline}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:px-8{padding-left:2rem;padding-right:2rem}.sm\:py-10{padding-top:2.5rem;padding-bottom:2.5rem}.sm\:py-8{padding-top:2rem;padding-bottom:2rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}}@media (min-width: 768px){.md\:inline{display:inline}.md\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}}@media (min-width: 1024px){.lg\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.lg\:flex-row{flex-direction:row}.lg\:items-center{align-items:center}}@media (prefers-color-scheme: dark){.dark\:border-amber-800{--tw-border-opacity:1;border-color:rgb(146 64 14 / var(--tw-border-opacity, 1))}.dark\:border-red-900{--tw-border-opacity:1;border-color:rgb(127 29 29 / var(--tw-border-opacity, 1))}.dark\:border-red-900\/50{border-color:rgb(127 29 29 / 0.5)}.dark\:border-blue-700{--tw-border-opacity:1;border-color:rgb(29 78 216 / var(--tw-border-opacity, 1))}.dark\:bg-amber-900\/50{background-color:rgb(120 53 15 / 0.5)}.dark\:bg-amber-950\/80{background-color:rgb(69 26 3 / 0.8)}.dark\:bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.dark\:bg-slate-100\/90{background-color:rgb(241 245 249 / 0.9)}.dark\:bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.dark\:bg-slate-800\/80{background-color:rgb(30 41 59 / 0.8)}.dark\:bg-blue-900\/60{background-color:rgb(30 58 138 / 0.6)}.dark\:bg-blue-900\/30{background-color:rgb(30 58 138 / 0.3)}.dark\:text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.dark\:text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.dark\:text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.dark\:text-blue-400{--tw-text-opacity:1;color:rgb(96 165 250 / var(--tw-text-opacity, 1))}.dark\:text-red-400{--tw-text-opacity:1;color:rgb(248 113 113 / var(--tw-text-opacity, 1))}.dark\:text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.dark\:text-blue-200{--tw-text-opacity:1;color:rgb(191 219 254 / var(--tw-text-opacity, 1))}.dark\:text-blue-300{--tw-text-opacity:1;color:rgb(147 197 253 / var(--tw-text-opacity, 1))}.dark\:selection\:bg-blue-800 *::selection{--tw-bg-opacity:1;background-color:rgb(30 64 175 / var(--tw-bg-opacity, 1))}.dark\:selection\:bg-blue-800::selection{--tw-bg-opacity:1;background-color:rgb(30 64 175 / var(--tw-bg-opacity, 1))}.dark\:hover\:bg-amber-950\/40:hover{background-color:rgb(69 26 3 / 0.4)}.dark\:hover\:bg-red-950\/50:hover{background-color:rgb(69 10 10 / 0.5)}.dark\:hover\:bg-slate-600:hover{--tw-bg-opacity:1;background-color:rgb(71 85 105 / var(--tw-bg-opacity, 1))}.dark\:hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.dark\:hover\:bg-red-950\/40:hover{background-color:rgb(69 10 10 / 0.4)}.dark\:hover\:text-blue-400:hover{--tw-text-opacity:1;color:rgb(96 165 250 / var(--tw-text-opacity, 1))}.group:hover .dark\:group-hover\:text-blue-400{--tw-text-opacity:1;color:rgb(96 165 250 / var(--tw-text-opacity, 1))}}</style></head>
+<body class="min-h-screen antialiased selection:bg-blue-200 dark:selection:bg-blue-800">
+
+  <!-- Embedded Default Repertoire Data (updated automatically on "Αποθήκευση ως HTML") -->
+  <script id="default-repertoire-data" type="application/json">
+[
+  {
+    "id": "yellow-2000",
+    "title": "Yellow",
+    "year": "2000",
+    "originalKey": "B",
+    "generalNotes": "",
+    "updatedAt": 1796928122516,
+    "rowGroups": [
+      {
+        "columns": [
+          [
+            {
+              "title": "Intro",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Verse 1",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Verse 2",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "columns": [
+          [
+            {
+              "title": "Chorus",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G#m F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G#m F#",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G#m F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Intro",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Verse 3",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "X",
+                    "note": ""
+                  },
+                  {
+                    "chords": "X",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "columns": [
+          [
+            {
+              "title": "Chorus",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G#m F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G#m F#",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G#m F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Intro",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Bridge",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  }
+                ]
+              ]
+            },
+            {
+              "title": "End",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#m",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#m",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "E",
+                    "note": ""
+                  },
+                  {
+                    "chords": "X",
+                    "note": ""
+                  },
+                  {
+                    "chords": "X",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "crazy-2006",
+    "title": "Crazy",
+    "year": "2006",
+    "originalKey": "Cm",
+    "generalNotes": "",
+    "updatedAt": 1796928200000,
+    "rowGroups": [
+      {
+        "columns": [
+          [
+            {
+              "title": "Verse 1 & 2",
+              "note": "X2",
+              "rows": [
+                [
+                  {
+                    "chords": "Cm",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Cm",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ebmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ebmaj7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Abmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Abmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Chorus",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "Cm",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Cm",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ebmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ebmaj7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Ab",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ab",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Bridge",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "C",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ab",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ab",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Eb",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Eb",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "columns": [
+          [
+            {
+              "title": "Verse 3",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "Cm",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Cm",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ebmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ebmaj7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Abmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Abmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Chorus",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "Cm",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Cm",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ebmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ebmaj7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Ab",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ab",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Bridge",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "C",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ab",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ab",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Eb",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Eb",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "columns": [
+          [
+            {
+              "title": "Verse 4",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "Cm",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Cm",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ebmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ebmaj7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Abmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Abmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Chorus",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "Cm",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Cm",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ebmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ebmaj7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Ab",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ab",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "End",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "C",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ab",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Ab",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Eb",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Eb",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "maniac-1983",
+    "title": "Maniac - Michael Sembello",
+    "year": "1983",
+    "originalKey": "D#m",
+    "generalNotes": "Μεταφορά +1 ημιτόνιο από Dm σε D#m.",
+    "updatedAt": 1796929200000,
+    "rowGroups": [
+      {
+        "columns": [
+          [
+            {
+              "title": "Intro",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Verse 1",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "D#m5+",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m6",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#mmaj7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7(9)",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B6(9)",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7sus4 A#7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "D#m5+",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m6",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#mmaj7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7(9)",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B6(9)",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7sus4 A#7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Bridge",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "G#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "A#7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "columns": [
+          [
+            {
+              "title": "Chorus",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G#m7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Verse 2",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "D#m5+",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m6",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#mmaj7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7(9)",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B6(9)",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7sus4 A#7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "D#m5+",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m6",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#mmaj7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7(9)",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B6(9)",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7sus4 A#7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Bridge",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "G#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "A#7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      {
+        "columns": [
+          [
+            {
+              "title": "Chorus 2",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G#m7 F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Fm Fm7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Interlude",
+              "note": "X3",
+              "rows": [
+                [
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "F#",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Fm7",
+                    "note": ""
+                  }
+                ]
+              ]
+            },
+            {
+              "title": "Solo",
+              "note": "X2",
+              "rows": [
+                [
+                  {
+                    "chords": "D#m7 D#m5+",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m6",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#mmaj7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7(9)",
+                    "note": ""
+                  },
+                  {
+                    "chords": "B6(9)",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7sus4 A#7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ],
+          [
+            {
+              "title": "Bridge",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "G#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "A#7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7sus4",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "A#7",
+                    "note": ""
+                  }
+                ]
+              ]
+            },
+            {
+              "title": "Chorus (End)",
+              "note": "",
+              "rows": [
+                [
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "D#m7",
+                    "note": ""
+                  }
+                ],
+                [
+                  {
+                    "chords": "Bmaj7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "C#7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G#m7",
+                    "note": ""
+                  },
+                  {
+                    "chords": "G#m7",
+                    "note": ""
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    ]
+  }
+]
+  </script>
+
+  <!-- Floating Fullscreen Exit Button -->
+  <div id="fs-exit-zone" title="Έξοδος από Πλήρη Οθόνη (ESC)">
+    <button id="fs-exit-btn" onclick="toggleFullscreen(false)" class="px-4 py-2 rounded-full bg-slate-900/90 dark:bg-slate-100/90 text-white dark:text-slate-900 text-xs font-semibold shadow-lg backdrop-blur-sm hover:scale-105 transition">
+      Έξοδος (ESC)
+    </button>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium shadow-xl transition-all hidden">Εισήχθησαν 1 τραγούδι και αποθηκεύτηκαν τοπικά</div>
+
+  <!-- Storage Blocked Warning Banner -->
+  <div id="storage-warning-banner" class="hidden hide-in-fullscreen bg-amber-100 dark:bg-amber-950/80 border-b border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 px-4 py-2.5 text-xs sm:text-sm text-center font-medium">
+    ⚠️ Η τοπική αποθήκευση του browser (localStorage) είναι περιορισμένη σε αυτό το περιβάλλον. Οι αλλαγές μπορεί να μη διατηρηθούν μετά από ανανέωση — χρησιμοποίησε «Εξαγωγή JSON» ή «Αποθήκευση ως HTML».
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 1: HOME PAGE (ΚΕΝΤΡΙΚΗ ΣΕΛΙΔΑ — ΡΕΠΕΡΤΟΡΙΟ)          -->
+  <!-- ========================================================= -->
+  <div id="home-view" class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+    <!-- Top Bar -->
+    <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-blue-600 text-white font-bold text-lg shadow-sm">♪</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Live Stage Charts</h1>
+        </div>
+        <p class="text-sm mt-1" style="color: var(--text-muted);">Ρεπερτόριο &amp; παρτιτούρες συγχορδιών για ζωντανές εμφανίσεις</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Local Persistence Status -->
+        <span id="storage-status-badge" class="text-xs px-2.5 py-1.5 rounded-xl font-medium border" style="background-color: var(--bg-card); border-color: var(--border-divider); color: var(--text-muted);">✓ Αποθηκευμένο τοπικά</span>
+
+        <!-- Dark / Light Stage Theme Toggle -->
+        <button onclick="toggleTheme()" id="theme-toggle-home" class="px-3 py-2 rounded-xl text-sm font-medium border transition hover:opacity-85 flex items-center gap-1.5" style="background-color: var(--bg-card); border-color: var(--border-divider);">
+          <span id="theme-icon-home">🌙</span>
+          <span class="hidden sm:inline" id="theme-label-home">Σκοτεινή Σκηνή</span>
+        </button>
+
+        <!-- Import JSON -->
+        <label title="Εισαγωγή ρεπερτορίου ή μεμονωμένου τραγουδιού από JSON" class="px-3 py-2 rounded-xl text-sm font-medium border transition hover:opacity-85 cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-divider);">
+          Εισαγωγή JSON
+          <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="handleImportFile(event)">
+        </label>
+
+        <!-- Export JSON -->
+        <button onclick="exportRepertoireJSON()" title="Εξαγωγή αντιγράφου ασφαλείας σε JSON" class="px-3 py-2 rounded-xl text-sm font-medium border transition hover:opacity-85" style="background-color: var(--bg-card); border-color: var(--border-divider);">
+          Εξαγωγή JSON
+        </button>
+
+        <!-- Export Standalone HTML for Netlify -->
+        <button onclick="exportStandaloneHTML()" title="Κατέβασμα έτοιμου index.html με όλα τα τρέχοντα τραγούδια ενσωματωμένα (ιδανικό για Netlify)" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+          Αποθήκευση ως HTML
+        </button>
+      </div>
+    </header>
+
+    <!-- Search & Add Song Controls -->
+    <div class="flex flex-col sm:flex-row gap-3 mb-6">
+      <div class="relative flex-1">
+        <input type="text" id="search-input" oninput="renderHome()" placeholder="Αναζήτηση τραγουδιού (τίτλος, έτος ή τόνος)..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-card); border-color: var(--border-divider); color: var(--text-main);">
+        <span class="absolute left-3.5 top-2.5 text-slate-400">🔍</span>
+      </div>
+      <button onclick="openNewSongModal()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-1.5">
+        <span>+ Προσθήκη Τραγουδιού</span>
+      </button>
+    </div>
+
+    <!-- Songs List -->
+    <div id="songs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+    <div id="empty-search-msg" class="hidden text-center py-12 text-sm" style="color: var(--text-muted);">
+      Δεν βρέθηκαν τραγούδια με αυτό το κριτήριο.
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 2: SONG CHART VIEW (ΠΡΟΒΟΛΗ & ΕΠΕΞΕΡΓΑΣΙΑ ΤΡΑΓΟΥΔΙΟΥ)-->
+  <!-- ========================================================= -->
+  <div id="song-view" class="min-h-screen pb-12 hidden">
+
+    <!-- Top Control Bar (Hidden in Fullscreen) -->
+    <nav class="hide-in-fullscreen sticky top-0 z-30 border-b backdrop-blur-md" style="background-color: var(--bg-card); border-color: var(--border-divider);">
+      <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+
+        <!-- Left: Back & Stage Lock -->
+        <div class="flex items-center gap-2">
+          <button onclick="goHome()" class="px-3 py-2 rounded-xl text-sm font-medium border hover:opacity-80 transition flex items-center gap-1" style="border-color: var(--border-divider);">
+            ← Ρεπερτόριο
+          </button>
+
+          <button onclick="toggleEditLock()" id="lock-btn" class="px-3 py-2 rounded-xl text-sm font-semibold border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 transition flex items-center gap-1.5">🔓 <span>Επεξεργασία</span></button>
+        </div>
+
+        <!-- Center: Transposition Controls -->
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-100/80 dark:bg-slate-800/80 p-1.5 rounded-xl border" style="border-color: var(--border-divider);">
+          <span class="text-xs font-semibold px-1.5 hidden md:inline" style="color: var(--text-muted);">Τόνος:</span>
+
+          <button onclick="shiftTranspose(-1)" title="Ένα ημιτόνιο κάτω" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-700 border text-sm font-bold hover:bg-blue-50 dark:hover:bg-slate-600 transition" style="border-color: var(--border-divider);">-1</button>
+
+          <select id="target-key-select" onchange="selectTargetKey(this.value)" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-700 border text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" style="border-color: var(--border-divider); color: var(--text-main);"><option value="Cm" selected="">Cm</option><option value="C#m">C#m</option><option value="Dm">Dm</option><option value="Ebm">Ebm</option><option value="Em">Em</option><option value="Fm">Fm</option><option value="F#m">F#m</option><option value="Gm">Gm</option><option value="G#m">G#m</option><option value="Am">Am</option><option value="Bbm">Bbm</option><option value="Bm">Bm</option></select>
+
+          <button onclick="shiftTranspose(1)" title="Ένα ημιτόνιο πάνω" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-700 border text-sm font-bold hover:bg-blue-50 dark:hover:bg-slate-600 transition" style="border-color: var(--border-divider);">+1</button>
+
+          <button onclick="toggleAccidentalPref()" id="accidental-btn" title="Προτίμηση Διέσεων (#) ή Υφέσεων (b)" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-700 border text-xs font-bold hover:bg-blue-50 dark:hover:bg-slate-600 transition" style="border-color: var(--border-divider);">b (Υφέσεις)</button>
+
+          <span id="semitone-badge" class="hidden text-xs font-semibold px-2 py-1 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200"></span>
+
+          <button onclick="resetTranspose()" id="reset-transpose-btn" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+            Επαναφορά
+          </button>
+
+          <button onclick="bakeTransposeAsBase()" id="bake-transpose-btn" title="Μόνιμη αποθήκευση του νέου τόνου ως βασικού" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+            Αποθήκευση Τόνου
+          </button>
+        </div>
+
+        <!-- Right: Theme & Full Screen -->
+        <div class="flex items-center gap-2">
+          <button onclick="toggleTheme()" title="Εναλλαγή Φωτεινού / Σκοτεινού Θέματος" class="px-3 py-2 rounded-xl text-sm border hover:opacity-80 transition" style="border-color: var(--border-divider);">
+            <span id="theme-icon-song">🌙</span>
+          </button>
+
+          <button onclick="toggleFullscreen(true)" title="Πλήρης Οθόνη Σκηνής (Πλήκτρο F)" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+            <span>⛶</span>
+            <span>Πλήρης Οθόνη</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Stage Sheet -->
+    <main id="song-sheet-container" class="max-w-7xl mx-auto my-4 sm:my-6 px-4 sm:px-8 py-6 sm:py-8 rounded-2xl border shadow-sm edit-mode" style="background-color: var(--bg-sheet); border-color: var(--border-divider);">
+
+      <!-- Song Header: Yellow – (2000) [B] -->
+      <div class="text-center mb-6 sm:mb-8 relative">
+        <div class="inline-flex flex-wrap items-baseline justify-center gap-2 song-main-header text-2xl sm:text-3xl font-bold">
+          <span id="header-song-title" class="underline decoration-2 underline-offset-4">Crazy</span>
+          <span class="font-normal">–</span>
+          <span id="header-song-year" class="font-normal">(2006)</span>
+          <span id="header-song-key" class="font-bold">[Cm]</span>
+          <button onclick="openEditSongMetaModal()" class="hide-in-fullscreen edit-only ml-2 text-xs px-2 py-1 rounded-lg border font-medium align-middle hover:bg-blue-50 dark:hover:bg-slate-800" style="border-color: var(--border-divider); color: var(--text-muted);" title="Επεξεργασία Τίτλου / Έτους / Τόνου">
+            ✎ Επεξεργασία
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-Column Row Groups Container -->
+      <div id="chart-grid-container" class="w-full"></div>
+
+      <!-- Add Row Group Button (Edit Mode Only) -->
+      <div class="hide-in-fullscreen edit-only mt-6 text-center">
+        <button onclick="addRowGroup()" class="px-4 py-2 rounded-xl border border-dashed text-xs font-semibold hover:bg-blue-50 dark:hover:bg-slate-800 transition" style="border-color: var(--border-grid); color: var(--text-muted);">
+          + Προσθήκη Νέας Οριζόντιας Ζώνης (3 Στηλών)
+        </button>
+      </div>
+
+      <!-- General Song Notes (Γενικές Σημειώσεις Τραγουδιού) -->
+      <section id="general-notes-wrapper" class="mt-6 pt-4 border-t" style="border-color: var(--border-divider);">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">
+            Γενικές Σημειώσεις Τραγουδιού
+          </h3>
+          <button onclick="toggleGeneralNotesEdit()" id="edit-gen-notes-btn" class="hide-in-fullscreen edit-only text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+            Επεξεργασία
+          </button>
+        </div>
+        <div id="general-notes-display" class="text-sm whitespace-pre-wrap leading-relaxed" style="color: var(--text-main); opacity: 0.5;">Δεν υπάρχουν γενικές σημειώσεις. Πατήστε "Επεξεργασία" για προσθήκη.</div>
+        <div id="general-notes-editor" class="hidden hide-in-fullscreen mt-2">
+          <textarea id="general-notes-textarea" rows="3" placeholder="π.χ. BPM: 87, Capo 0, Ξεκινάει ακουστική κιθάρα..." class="w-full p-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-page); border-color: var(--border-divider); color: var(--text-main);"></textarea>
+          <div class="flex justify-end gap-2 mt-2">
+            <button onclick="cancelGeneralNotesEdit()" class="px-3 py-1.5 rounded-lg text-xs font-medium border" style="border-color: var(--border-divider);">Ακύρωση</button>
+            <button onclick="saveGeneralNotes()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700">Αποθήκευση</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODALS (CELL, NEW SONG, META, SECTION, IMPORT, CONFIRM)   -->
+  <!-- ========================================================= -->
+
+  <!-- Cell Edit Modal -->
+  <div id="cell-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl border p-5 shadow-2xl" style="background-color: var(--bg-card); border-color: var(--border-divider);">
+      <h3 class="text-base font-bold mb-1">Επεξεργασία Κελιού</h3>
+      <p id="cell-modal-subtitle" class="text-xs mb-4" style="color: var(--text-muted);"></p>
+
+      <div class="space-y-3">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-semibold">Συγχορδίες (π.χ. B, F#, G#m F#, X)</label>
+            <button type="button" onclick="setCellChordToX()" class="px-2 py-0.5 rounded-md text-xs font-extrabold text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900 hover:bg-red-50 dark:hover:bg-red-950/50 transition" title="Ορισμός παύσης (X)">
+              Παύση (X)
+            </button>
+          </div>
+          <input type="text" id="cell-chord-input" class="w-full px-3.5 py-2.5 rounded-xl border text-base font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-page); border-color: var(--border-divider); color: var(--text-main);">
+          <p id="cell-transpose-hint" class="hidden text-[11px] mt-1 text-amber-600 dark:text-amber-400">
+            Η αλλαγή θα αποθηκευτεί αυτόματα στον βασικό τόνο του τραγουδιού.
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1">Σημείωση Κελιού (προαιρετική)</label>
+          <input type="text" id="cell-note-input" placeholder="π.χ. παύση, drums in, crescendo, φωνή" class="w-full px-3.5 py-2 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-page); border-color: var(--border-divider); color: var(--text-main);">
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 mt-5">
+        <button onclick="closeModal('cell-modal')" class="px-4 py-2 rounded-xl text-sm font-medium border" style="border-color: var(--border-divider);">Ακύρωση</button>
+        <button onclick="saveCellEdit()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white">Αποθήκευση</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Song Modal -->
+  <div id="new-song-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl border p-5 shadow-2xl" style="background-color: var(--bg-card); border-color: var(--border-divider);">
+      <h3 class="text-lg font-bold mb-4">Νέο Τραγούδι</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Τίτλος Τραγουδιού *</label>
+          <input type="text" id="new-song-title" placeholder="π.χ. Creep" class="w-full px-3.5 py-2 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-page); border-color: var(--border-divider); color: var(--text-main);">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Έτος</label>
+            <input type="text" id="new-song-year" placeholder="π.χ. 1993" class="w-full px-3.5 py-2 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-page); border-color: var(--border-divider); color: var(--text-main);">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Βασικός Τόνος</label>
+            <select id="new-song-key" class="w-full px-3.5 py-2 rounded-xl border text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-page); border-color: var(--border-divider); color: var(--text-main);">
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Γενικές Σημειώσεις (προαιρετικό)</label>
+          <textarea id="new-song-notes" rows="2" placeholder="π.χ. BPM, Capo, οδηγίες ήχου..." class="w-full px-3.5 py-2 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-page); border-color: var(--border-divider); color: var(--text-main);"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-5">
+        <button onclick="closeModal('new-song-modal')" class="px-4 py-2 rounded-xl text-sm font-medium border" style="border-color: var(--border-divider);">Ακύρωση</button>
+        <button onclick="createNewSong()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white">Δημιουργία</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Song Meta Modal -->
+  <div id="meta-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl border p-5 shadow-2xl" style="background-color: var(--bg-card); border-color: var(--border-divider);">
+      <h3 class="text-lg font-bold mb-4">Στοιχεία Τραγουδιού</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Τίτλος</label>
+          <input type="text" id="meta-title-input" class="w-full px-3.5 py-2 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-page); border-color: var(--border-divider); color: var(--text-main);">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Έτος</label>
+            <input type="text" id="meta-year-input" class="w-full px-3.5 py-2 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-page); border-color: var(--border-divider); color: var(--text-main);">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Αρχικός Τόνος</label>
+            <select id="meta-key-input" class="w-full px-3.5 py-2 rounded-xl border text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-page); border-color: var(--border-divider); color: var(--text-main);">
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-5">
+        <button onclick="closeModal('meta-modal')" class="px-4 py-2 rounded-xl text-sm font-medium border" style="border-color: var(--border-divider);">Ακύρωση</button>
+        <button onclick="saveSongMeta()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white">Αποθήκευση</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section Edit Modal (Title & Section Note) -->
+  <div id="section-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl border p-5 shadow-2xl" style="background-color: var(--bg-card); border-color: var(--border-divider);">
+      <h3 class="text-base font-bold mb-4">Επεξεργασία Ενότητας</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Τίτλος Ενότητας (π.χ. Intro, Verse 1, Chorus)</label>
+          <input type="text" id="section-title-input" class="w-full px-3.5 py-2 rounded-xl border text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-page); border-color: var(--border-divider); color: var(--text-main);">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Σημείωση Ενότητας (π.χ. X2, Μόνο κιθάρα &amp; φωνή)</label>
+          <input type="text" id="section-note-input" placeholder="π.χ. X2" class="w-full px-3.5 py-2 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" style="background-color: var(--bg-page); border-color: var(--border-divider); color: var(--text-main);">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-5">
+        <button onclick="closeModal('section-modal')" class="px-4 py-2 rounded-xl text-sm font-medium border" style="border-color: var(--border-divider);">Ακύρωση</button>
+        <button onclick="saveSectionEdit()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white">Αποθήκευση</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Mode Modal (Merge vs Replace) -->
+  <div id="import-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="w-full max-w-md rounded-2xl border p-5 shadow-2xl" style="background-color: var(--bg-card); border-color: var(--border-divider);">
+      <h3 class="text-base font-bold mb-2">Εισαγωγή Τραγουδιών (JSON)</h3>
+      <p id="import-modal-summary" class="text-sm mb-4" style="color: var(--text-muted);">Βρέθηκαν 1 τραγούδι («Maniac - Michael Sembello»). Πώς θέλετε να γίνει η εισαγωγή;</p>
+      <div class="flex flex-col gap-2.5">
+        <button onclick="confirmImport('merge')" class="w-full px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition text-left">
+          <div>Συγχώνευση με τα υπάρχοντα</div>
+          <div class="text-[11px] font-normal opacity-90">Προσθέτει τα νέα τραγούδια και ενημερώνει όσα έχουν ίδιο ID</div>
+        </button>
+        <button onclick="confirmImport('replace')" class="w-full px-4 py-2.5 rounded-xl border border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-sm font-semibold transition text-left">
+          <div>Αντικατάσταση όλου του ρεπερτορίου</div>
+          <div class="text-[11px] font-normal opacity-80">Διαγράφει τα τρέχοντα τραγούδια και κρατάει μόνο τα εισαγόμενα</div>
+        </button>
+        <button onclick="closeModal('import-modal')" class="w-full px-4 py-2 rounded-xl text-sm font-medium border mt-1" style="border-color: var(--border-divider);">
+          Ακύρωση
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Modal (Replaces window.confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl border p-5 shadow-2xl" style="background-color: var(--bg-card); border-color: var(--border-divider);">
+      <h3 id="confirm-title" class="text-base font-bold mb-2">Επιβεβαίωση</h3>
+      <p id="confirm-message" class="text-sm mb-5" style="color: var(--text-muted);"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('confirm-modal')" class="px-4 py-2 rounded-xl text-sm font-medium border" style="border-color: var(--border-divider);">Ακύρωση</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white">Επιβεβαίωση</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- STANDALONE APPLICATION LOGIC & LOCALSTORAGE PERSISTENCE   -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      // =========================================================
+      // 1. STORAGE KEYS & PERSISTENCE ENGINE (100% LOCALSTORAGE)
+      // =========================================================
+      const STORAGE_KEY = 'live_stage_charts_repertoire_v2';
+      const PREFS_KEY = 'live_stage_charts_prefs_v2';
+      let storageAvailable = true;
+
+      function testLocalStorage() {
+        try {
+          const testKey = '__lsc_test__';
+          window.localStorage.setItem(testKey, '1');
+          const ok = window.localStorage.getItem(testKey) === '1';
+          window.localStorage.removeItem(testKey);
+          return ok;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function getEmbeddedDefaultSongs() {
+        try {
+          const el = document.getElementById('default-repertoire-data');
+          if (!el) return [];
+          const parsed = JSON.parse(el.textContent.trim());
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          console.error('Failed to parse embedded default songs:', e);
+          return [];
+        }
+      }
+
+      function updateStorageBadge(savedOk) {
+        const badge = document.getElementById('storage-status-badge');
+        const banner = document.getElementById('storage-warning-banner');
+        if (!storageAvailable || !savedOk) {
+          if (banner) banner.classList.remove('hidden');
+          if (badge) {
+            badge.textContent = '⚠ Περιορισμένη αποθήκευση';
+            badge.style.color = '#d97706';
+          }
+        } else {
+          if (banner) banner.classList.add('hidden');
+          if (badge) {
+            badge.textContent = '✓ Αποθηκευμένο τοπικά';
+            badge.style.color = 'var(--text-muted)';
+          }
+        }
+      }
+
+      function saveRepertoire() {
+        if (!storageAvailable) {
+          updateStorageBadge(false);
+          return false;
+        }
+        try {
+          const serialized = JSON.stringify(songs);
+          window.localStorage.setItem(STORAGE_KEY, serialized);
+          // Explicit write verification
+          const verified = window.localStorage.getItem(STORAGE_KEY) === serialized;
+          updateStorageBadge(verified);
+          return verified;
+        } catch (e) {
+          console.error('localStorage write error:', e);
+          storageAvailable = false;
+          updateStorageBadge(false);
+          return false;
+        }
+      }
+
+      function loadRepertoire() {
+        storageAvailable = testLocalStorage();
+        if (!storageAvailable) {
+          updateStorageBadge(false);
+          return getEmbeddedDefaultSongs();
+        }
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          // CRITICAL: Only seed default songs if localStorage has NO saved key yet
+          if (raw === null) {
+            const defaults = getEmbeddedDefaultSongs();
+            songs = defaults;
+            saveRepertoire();
+            return defaults;
+          }
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            updateStorageBadge(true);
+            return parsed;
+          }
+          return getEmbeddedDefaultSongs();
+        } catch (e) {
+          console.error('Error loading repertoire from localStorage:', e);
+          return getEmbeddedDefaultSongs();
+        }
+      }
+
+      function savePrefs() {
+        if (!storageAvailable) return;
+        try {
+          window.localStorage.setItem(PREFS_KEY, JSON.stringify({ isDarkTheme }));
+        } catch (e) {}
+      }
+
+      function loadPrefs() {
+        if (!storageAvailable) return;
+        try {
+          const raw = window.localStorage.getItem(PREFS_KEY);
+          if (!raw) return;
+          const prefs = JSON.parse(raw);
+          if (typeof prefs.isDarkTheme === 'boolean') {
+            isDarkTheme = prefs.isDarkTheme;
+            applyThemeUI();
+          }
+        } catch (e) {}
+      }
+
+      // =========================================================
+      // 2. MUSIC THEORY & TRANSPOSITION ENGINE (MAJOR & MINOR)
+      // =========================================================
+      const MAJOR_KEYS = ['C', 'C#', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+      const MINOR_KEYS = ['Cm', 'C#m', 'Dm', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'];
+      const ALL_KEYS = [...MAJOR_KEYS, ...MINOR_KEYS];
+
+      const SHARP_SCALE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const FLAT_SCALE  = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+      const FLAT_KEYS   = new Set(['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Dm', 'Gm', 'Cm', 'Fm', 'Bbm', 'Ebm']);
+
+      const NOTE_TO_INDEX = {
+        'C': 0, 'B#': 0,
+        'C#': 1, 'Db': 1,
+        'D': 2,
+        'D#': 3, 'Eb': 3,
+        'E': 4, 'Fb': 4,
+        'F': 5, 'E#': 5,
+        'F#': 6, 'Gb': 6,
+        'G': 7,
+        'G#': 8, 'Ab': 8,
+        'A': 9,
+        'A#': 10, 'Bb': 10,
+        'B': 11, 'Cb': 11
+      };
+
+      function normalizeMod12(n) {
+        return ((n % 12) + 12) % 12;
+      }
+
+      function parseKey(keyStr) {
+        const clean = (keyStr || 'C').trim();
+        const m = clean.match(/^([A-G][#b]?)(m)?$/);
+        if (!m) return { root: 'C', isMinor: false };
+        return { root: m[1], isMinor: Boolean(m[2]) };
+      }
+
+      function transposeNote(note, semitones, useFlats) {
+        if (!(note in NOTE_TO_INDEX)) return note;
+        const idx = normalizeMod12(NOTE_TO_INDEX[note] + semitones);
+        return useFlats ? FLAT_SCALE[idx] : SHARP_SCALE[idx];
+      }
+
+      function transposeKey(keyStr, semitones, useFlats) {
+        const { root, isMinor } = parseKey(keyStr);
+        return transposeNote(root, semitones, useFlats) + (isMinor ? 'm' : '');
+      }
+
+      function transposeChordString(text, semitones, useFlats) {
+        if (!text || semitones === 0) return text || '';
+        const chordRegex = /\b([A-G][#b]?)(m|maj|min|dim|aug|sus|add|M)?([0-9]*)(sus[24]|add[0-9]+|b5|#5|b9|#9|#11|b13)*(\/([A-G][#b]?))?\b/g;
+        return text.replace(chordRegex, (match, root, qual, num, ext, slashPart, bass) => {
+          if (match === 'X' || match === 'x') return match;
+          const newRoot = transposeNote(root, semitones, useFlats);
+          const newBass = bass ? '/' + transposeNote(bass, semitones, useFlats) : '';
+          return `${newRoot}${qual || ''}${num || ''}${ext || ''}${newBass}`;
+        });
+      }
+
+      function formatChordHTML(text) {
+        if (!text) return '&nbsp;';
+        const safe = escapeHtml(text);
+        return safe.replace(/\b([Xx])\b/g, '<span class="chord-x">$1</span>');
+      }
+
+      function makeRows(arr2D) {
+        return arr2D.map(row => row.map(chords => ({ chords, note: '' })));
+      }
+
+      // =========================================================
+      // 3. APPLICATION STATE
+      // =========================================================
+      let songs = [];
+      let currentSongId = null;
+      let semitoneShift = 0;
+      let preferFlats = false;
+      let isEditMode = true;
+      let isDarkTheme = false;
+
+      let editingCell = null;
+      let editingSection = null;
+      let confirmCallback = null;
+      let pendingImportSongs = null;
+
+      // =========================================================
+      // 4. UI HELPERS
+      // =========================================================
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.remove('hidden');
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+      }
+
+      function populateKeySelect(selectId, selectedKey, list = ALL_KEYS) {
+        const sel = document.getElementById(selectId);
+        if (!sel) return;
+        const options = list.includes(selectedKey) ? list : [selectedKey, ...list];
+        sel.innerHTML = options.map(k => `<option value="${k}" ${k === selectedKey ? 'selected' : ''}>${k}</option>`).join('');
+      }
+
+      function getCurrentSong() {
+        return songs.find(s => s.id === currentSongId) || null;
+      }
+
+      function getDisplayKey(song) {
+        if (!song) return 'C';
+        return transposeKey(song.originalKey, semitoneShift, preferFlats);
+      }
+
+      function applyThemeUI() {
+        document.documentElement.classList.toggle('dark', isDarkTheme);
+        const icon = isDarkTheme ? '☀️' : '🌙';
+        const label = isDarkTheme ? 'Φωτεινή Σελίδα' : 'Σκοτεινή Σκηνή';
+        const iconHome = document.getElementById('theme-icon-home');
+        const labelHome = document.getElementById('theme-label-home');
+        const iconSong = document.getElementById('theme-icon-song');
+        if (iconHome) iconHome.textContent = icon;
+        if (labelHome) labelHome.textContent = label;
+        if (iconSong) iconSong.textContent = icon;
+      }
+
+      window.toggleTheme = function () {
+        isDarkTheme = !isDarkTheme;
+        applyThemeUI();
+        savePrefs();
+      };
+
+      window.closeModal = function (id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      };
+
+      function openConfirmModal(title, message, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onConfirm;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      }
+
+      document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+        closeModal('confirm-modal');
+        if (confirmCallback) confirmCallback();
+        confirmCallback = null;
+      });
+
+      // =========================================================
+      // 5. HOME VIEW (ΡΕΠΕΡΤΟΡΙΟ)
+      // =========================================================
+      window.renderHome = function () {
+        const query = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+        const grid = document.getElementById('songs-grid');
+        const emptyMsg = document.getElementById('empty-search-msg');
+
+        const sorted = [...songs].sort((a, b) => a.title.localeCompare(b.title, 'el'));
+        const filtered = sorted.filter(s =>
+          s.title.toLowerCase().includes(query) ||
+          (s.year && s.year.toLowerCase().includes(query)) ||
+          (s.originalKey && s.originalKey.toLowerCase().includes(query))
+        );
+
+        if (filtered.length === 0) {
+          grid.innerHTML = '';
+          emptyMsg.classList.remove('hidden');
+          return;
+        }
+        emptyMsg.classList.add('hidden');
+
+        grid.innerHTML = filtered.map(song => `
+          <div class="rounded-2xl border p-5 flex flex-col justify-between shadow-xs hover:shadow-md transition group"
+               style="background-color: var(--bg-card); border-color: var(--border-divider);">
+            <div onclick="openSong('${escapeHtml(song.id)}')" class="cursor-pointer">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <h2 class="text-lg font-bold group-hover:text-blue-600 dark:group-hover:text-blue-400 transition underline decoration-1 underline-offset-4">
+                  ${escapeHtml(song.title)}
+                </h2>
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200 shrink-0">
+                  [${escapeHtml(song.originalKey)}]
+                </span>
+              </div>
+              <p class="text-xs font-medium" style="color: var(--text-muted);">
+                ${song.year ? `(${escapeHtml(song.year)})` : 'Χωρίς έτος'}
+              </p>
+              ${song.generalNotes ? `<p class="text-xs mt-2 line-clamp-2 italic" style="color: var(--text-muted);">${escapeHtml(song.generalNotes)}</p>` : ''}
+            </div>
+
+            <div class="flex items-center justify-between gap-2 mt-5 pt-3 border-t" style="border-color: var(--border-divider);">
+              <button onclick="openSong('${escapeHtml(song.id)}')"
+                class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+                Άνοιγμα
+              </button>
+              <div class="flex items-center gap-1.5">
+                <button onclick="duplicateSong('${escapeHtml(song.id)}')" title="Αντιγραφή τραγουδιού"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-medium border hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                  style="border-color: var(--border-divider);">
+                  Αντιγραφή
+                </button>
+                <button onclick="confirmDeleteSong('${escapeHtml(song.id)}')" title="Διαγραφή τραγουδιού"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-950/40 transition">
+                  Διαγραφή
+                </button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      };
+
+      window.openSong = function (id) {
+        const song = songs.find(s => s.id === id);
+        if (!song) return;
+        currentSongId = id;
+        semitoneShift = 0;
+        preferFlats = FLAT_KEYS.has(song.originalKey);
+
+        document.getElementById('home-view').classList.add('hidden');
+        document.getElementById('song-view').classList.remove('hidden');
+        renderSongView();
+        window.scrollTo(0, 0);
+      };
+
+      window.goHome = function () {
+        if (document.body.classList.contains('stage-fullscreen')) {
+          toggleFullscreen(false);
+        }
+        currentSongId = null;
+        document.getElementById('song-view').classList.add('hidden');
+        document.getElementById('home-view').classList.remove('hidden');
+        renderHome();
+      };
+
+      window.openNewSongModal = function () {
+        document.getElementById('new-song-title').value = '';
+        document.getElementById('new-song-year').value = '';
+        document.getElementById('new-song-notes').value = '';
+        populateKeySelect('new-song-key', 'C', ALL_KEYS);
+        document.getElementById('new-song-modal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('new-song-title').focus(), 50);
+      };
+
+      window.createNewSong = function () {
+        const title = document.getElementById('new-song-title').value.trim();
+        if (!title) {
+          showToast('Παρακαλώ εισάγετε τίτλο τραγουδιού');
+          return;
+        }
+        const year = document.getElementById('new-song-year').value.trim();
+        const key = document.getElementById('new-song-key').value;
+        const notes = document.getElementById('new-song-notes').value.trim();
+
+        const newSong = {
+          id: 'song-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          title,
+          year,
+          originalKey: key,
+          generalNotes: notes,
+          updatedAt: Date.now(),
+          rowGroups: [
+            {
+              columns: [
+                [{ title: 'Intro', note: '', rows: makeRows([[key, key, key, key], [key, key, key, key]]) }],
+                [{ title: 'Verse 1', note: '', rows: makeRows([[key, key, key, key], [key, key, key, key]]) }],
+                [{ title: 'Chorus', note: '', rows: makeRows([[key, key, key, key], [key, key, key, key]]) }]
+              ]
+            }
+          ]
+        };
+
+        songs.push(newSong);
+        saveRepertoire();
+        closeModal('new-song-modal');
+        showToast(`Προστέθηκε το "${title}" και αποθηκεύτηκε τοπικά`);
+        openSong(newSong.id);
+      };
+
+      window.duplicateSong = function (id) {
+        const orig = songs.find(s => s.id === id);
+        if (!orig) return;
+        const copy = JSON.parse(JSON.stringify(orig));
+        copy.id = 'song-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+        copy.title = orig.title + ' (Αντίγραφο)';
+        copy.updatedAt = Date.now();
+        songs.push(copy);
+        saveRepertoire();
+        renderHome();
+        showToast('Το τραγούδι αντιγράφηκε');
+      };
+
+      window.confirmDeleteSong = function (id) {
+        const song = songs.find(s => s.id === id);
+        if (!song) return;
+        openConfirmModal(
+          'Διαγραφή Τραγουδιού',
+          `Είστε σίγουροι ότι θέλετε να διαγράψετε το "${song.title}";`,
+          () => {
+            songs = songs.filter(s => s.id !== id);
+            saveRepertoire();
+            renderHome();
+            showToast('Το τραγούδι διαγράφηκε');
+          }
+        );
+      };
+
+      // =========================================================
+      // 6. IMPORT JSON, EXPORT JSON & STANDALONE HTML EXPORT
+      // =========================================================
+      function validateAndNormalizeSong(s) {
+        if (!s || typeof s !== 'object') return null;
+        if (!s.title || !Array.isArray(s.rowGroups)) return null;
+        return {
+          id: s.id ? String(s.id) : 'song-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          title: String(s.title),
+          year: s.year ? String(s.year) : '',
+          originalKey: s.originalKey ? String(s.originalKey) : 'C',
+          generalNotes: s.generalNotes ? String(s.generalNotes) : '',
+          updatedAt: typeof s.updatedAt === 'number' ? s.updatedAt : Date.now(),
+          rowGroups: s.rowGroups
+        };
+      }
+
+      window.handleImportFile = function (event) {
+        const input = event.target;
+        const file = input.files && input.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            const rawList = Array.isArray(parsed) ? parsed : [parsed];
+            const validSongs = rawList.map(validateAndNormalizeSong).filter(Boolean);
+
+            if (validSongs.length === 0) {
+              showToast('Μη έγκυρη δομή JSON τραγουδιών');
+              return;
+            }
+
+            pendingImportSongs = validSongs;
+            const count = validSongs.length;
+            const titlesPreview = validSongs.slice(0, 3).map(s => `«${s.title}»`).join(', ') + (count > 3 ? ' κ.ά.' : '');
+            document.getElementById('import-modal-summary').textContent =
+              `Βρέθηκαν ${count} ${count === 1 ? 'τραγούδι' : 'τραγούδια'} (${titlesPreview}). Πώς θέλετε να γίνει η εισαγωγή;`;
+            document.getElementById('import-modal').classList.remove('hidden');
+          } catch (err) {
+            console.error('JSON import error:', err);
+            showToast('Μη έγκυρο αρχείο JSON');
+          }
+        };
+        reader.readAsText(file);
+        // Reset input so the same file can be re-imported if needed
+        input.value = '';
+      };
+
+      window.confirmImport = function (mode) {
+        if (!pendingImportSongs) return;
+        const count = pendingImportSongs.length;
+
+        if (mode === 'replace') {
+          songs = pendingImportSongs;
+        } else {
+          // Merge by id
+          pendingImportSongs.forEach(s => {
+            const idx = songs.findIndex(x => x.id === s.id);
+            if (idx >= 0) songs[idx] = s;
+            else songs.push(s);
+          });
+        }
+
+        const saved = saveRepertoire();
+        pendingImportSongs = null;
+        closeModal('import-modal');
+        renderHome();
+        showToast(
+          saved
+            ? `Εισήχθησαν ${count} ${count === 1 ? 'τραγούδι' : 'τραγούδια'} και αποθηκεύτηκαν τοπικά`
+            : `Εισήχθησαν ${count} ${count === 1 ? 'τραγούδι' : 'τραγούδια'} (χωρίς τοπική αποθήκευση)`
+        );
+      };
+
+      window.exportRepertoireJSON = function () {
+        const dataStr = JSON.stringify(songs, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `live-stage-repertoire-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Εξαγωγή JSON ολοκληρώθηκε');
+      };
+
+      window.exportStandaloneHTML = function () {
+        try {
+          const clone = document.documentElement.cloneNode(true);
+          // Ensure clean initial UI state in exported HTML
+          clone.classList.remove('dark');
+          const bodyClone = clone.querySelector('body');
+          if (bodyClone) bodyClone.classList.remove('stage-fullscreen');
+
+          // Embed current repertoire into #default-repertoire-data
+          const dataScript = clone.querySelector('#default-repertoire-data');
+          if (dataScript) {
+            const safeJson = JSON.stringify(songs, null, 2).replace(/<\/script>/gi, '<\\/script>');
+            dataScript.textContent = '\n' + safeJson + '\n  ';
+          }
+
+          // Reset dynamic DOM containers so the exported file boots cleanly
+          const homeView = clone.querySelector('#home-view');
+          const songView = clone.querySelector('#song-view');
+          if (homeView) homeView.classList.remove('hidden');
+          if (songView) songView.classList.add('hidden');
+
+          const songsGrid = clone.querySelector('#songs-grid');
+          if (songsGrid) songsGrid.innerHTML = '';
+          const chartGrid = clone.querySelector('#chart-grid-container');
+          if (chartGrid) chartGrid.innerHTML = '';
+
+          ['cell-modal', 'new-song-modal', 'meta-modal', 'section-modal', 'import-modal', 'confirm-modal', 'toast', 'storage-warning-banner'].forEach(id => {
+            const m = clone.querySelector('#' + id);
+            if (m) m.classList.add('hidden');
+          });
+
+          const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+          const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'index.html';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Κατέβηκε το index.html με όλα τα τραγούδια ενσωματωμένα');
+        } catch (err) {
+          console.error('HTML export error:', err);
+          showToast('Σφάλμα κατά την εξαγωγή HTML');
+        }
+      };
+
+      // =========================================================
+      // 7. SONG VIEW RENDERING & TRANSPOSITION
+      // =========================================================
+      window.renderSongView = function () {
+        const song = getCurrentSong();
+        if (!song) return;
+
+        const currentKey = getDisplayKey(song);
+        const { isMinor } = parseKey(song.originalKey);
+
+        document.getElementById('header-song-title').textContent = song.title;
+        document.getElementById('header-song-year').textContent = song.year ? `(${song.year})` : '';
+        document.getElementById('header-song-key').textContent = `[${currentKey}]`;
+
+        // Populate key selector with matching major or minor keys
+        populateKeySelect('target-key-select', currentKey, isMinor ? MINOR_KEYS : MAJOR_KEYS);
+        document.getElementById('accidental-btn').textContent = preferFlats ? 'b (Υφέσεις)' : '# (Διέσεις)';
+
+        const badge = document.getElementById('semitone-badge');
+        const resetBtn = document.getElementById('reset-transpose-btn');
+        const bakeBtn = document.getElementById('bake-transpose-btn');
+
+        if (semitoneShift !== 0) {
+          const sign = semitoneShift > 0 ? '+' : '';
+          badge.textContent = `${sign}${semitoneShift} ${Math.abs(semitoneShift) === 1 ? 'ημιτόνιο' : 'ημιτόνια'}`;
+          badge.classList.remove('hidden');
+          resetBtn.classList.remove('hidden');
+          bakeBtn.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+          resetBtn.classList.add('hidden');
+          bakeBtn.classList.add('hidden');
+        }
+
+        // Edit Lock button & class
+        const lockBtn = document.getElementById('lock-btn');
+        const sheet = document.getElementById('song-sheet-container');
+        if (isEditMode) {
+          sheet.classList.add('edit-mode');
+          lockBtn.innerHTML = '🔓 <span>Επεξεργασία</span>';
+          lockBtn.className = 'px-3 py-2 rounded-xl text-sm font-semibold border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 transition flex items-center gap-1.5';
+        } else {
+          sheet.classList.remove('edit-mode');
+          lockBtn.innerHTML = '🔒 <span>Κλείδωμα Σκηνής</span>';
+          lockBtn.className = 'px-3 py-2 rounded-xl text-sm font-semibold border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 transition flex items-center gap-1.5';
+        }
+
+        document.querySelectorAll('.edit-only').forEach(el => {
+          el.style.display = isEditMode ? '' : 'none';
+        });
+
+        // Render 3-Column Row Groups
+        const container = document.getElementById('chart-grid-container');
+        container.innerHTML = song.rowGroups.map((rg, rgIdx) => `
+          <div class="stage-row-group grid grid-cols-1 md:grid-cols-3">
+            ${rg.columns.map((colSections, colIdx) => `
+              <div class="stage-col px-3 sm:px-4 py-4 flex flex-col gap-5">
+                ${colSections.map((sec, secIdx) => renderSectionHTML(sec, rgIdx, colIdx, secIdx)).join('')}
+                ${isEditMode ? `
+                  <div class="hide-in-fullscreen mt-auto pt-1 text-center">
+                    <button onclick="addSectionToColumn(${rgIdx}, ${colIdx})"
+                      class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-dashed hover:bg-blue-50 dark:hover:bg-slate-800 transition"
+                      style="border-color: var(--border-grid); color: var(--text-muted);">
+                      + Νέα Ενότητα
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `).join('');
+
+        // General Notes
+        const notesWrapper = document.getElementById('general-notes-wrapper');
+        const notesDisplay = document.getElementById('general-notes-display');
+        const hasNotes = song.generalNotes && song.generalNotes.trim().length > 0;
+
+        if (!hasNotes && !isEditMode) {
+          notesWrapper.classList.add('hidden');
+        } else {
+          notesWrapper.classList.remove('hidden');
+          notesDisplay.textContent = hasNotes ? song.generalNotes : 'Δεν υπάρχουν γενικές σημειώσεις. Πατήστε "Επεξεργασία" για προσθήκη.';
+          notesDisplay.style.opacity = hasNotes ? '1' : '0.5';
+        }
+      };
+
+      function renderSectionHTML(sec, rgIdx, colIdx, secIdx) {
+        return `
+          <div class="w-full">
+            <!-- Section Header -->
+            <div class="flex items-center justify-center gap-2 mb-2 relative">
+              <h3 onclick="${isEditMode ? `openSectionModal(${rgIdx}, ${colIdx}, ${secIdx})` : ''}"
+                  class="section-title-text text-base sm:text-lg font-bold underline decoration-1 underline-offset-4 text-center ${isEditMode ? 'cursor-pointer hover:text-blue-600 dark:hover:text-blue-400' : ''}">
+                ${escapeHtml(sec.title)}
+              </h3>
+              ${isEditMode ? `
+                <div class="hide-in-fullscreen flex items-center gap-1">
+                  <button onclick="openSectionModal(${rgIdx}, ${colIdx}, ${secIdx})" title="Επεξεργασία τίτλου / σημείωσης ενότητας"
+                    class="text-[11px] px-1.5 py-0.5 rounded border hover:bg-slate-100 dark:hover:bg-slate-800" style="border-color: var(--border-divider);">✎</button>
+                  <button onclick="deleteSection(${rgIdx}, ${colIdx}, ${secIdx})" title="Διαγραφή ενότητας"
+                    class="text-[11px] px-1.5 py-0.5 rounded border text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" style="border-color: var(--border-divider);">✕</button>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- 4-Column Chord Grid -->
+            <table class="chord-table">
+              <tbody>
+                ${sec.rows.map((row, rIdx) => `
+                  <tr>
+                    ${row.map((cell, cIdx) => {
+                      const transposed = transposeChordString(cell.chords, semitoneShift, preferFlats);
+                      return `
+                        <td onclick="handleCellClick(${rgIdx}, ${colIdx}, ${secIdx}, ${rIdx}, ${cIdx})">
+                          <div class="chord-text text-sm sm:text-base font-medium leading-tight">${formatChordHTML(transposed)}</div>
+                          ${cell.note ? `<span class="cell-note">${escapeHtml(cell.note)}</span>` : ''}
+                        </td>
+                      `;
+                    }).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+
+            <!-- Section Note (e.g. X2) neatly below table -->
+            ${sec.note ? `
+              <div class="text-xs font-bold text-right mt-1 px-1" style="color: var(--note-color);">
+                ${escapeHtml(sec.note)}
+              </div>
+            ` : ''}
+
+            <!-- Add / Remove Row Controls (Edit Mode Only) -->
+            ${isEditMode ? `
+              <div class="hide-in-fullscreen flex justify-end gap-1.5 mt-1.5">
+                <button onclick="addRowToSection(${rgIdx}, ${colIdx}, ${secIdx})"
+                  class="text-[11px] font-medium px-2 py-0.5 rounded border hover:bg-blue-50 dark:hover:bg-slate-800"
+                  style="border-color: var(--border-divider); color: var(--text-muted);">+ Σειρά</button>
+                ${sec.rows.length > 1 ? `
+                  <button onclick="removeRowFromSection(${rgIdx}, ${colIdx}, ${secIdx})"
+                    class="text-[11px] font-medium px-2 py-0.5 rounded border hover:bg-red-50 dark:hover:bg-red-950/40"
+                    style="border-color: var(--border-divider); color: var(--text-muted);">- Σειρά</button>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      // Transposition controls
+      window.shiftTranspose = function (delta) {
+        const song = getCurrentSong();
+        if (!song) return;
+        semitoneShift = semitoneShift + delta;
+        if (semitoneShift > 11) semitoneShift -= 12;
+        if (semitoneShift < -11) semitoneShift += 12;
+        const targetKey = transposeKey(song.originalKey, semitoneShift, preferFlats);
+        if (semitoneShift === 0) preferFlats = FLAT_KEYS.has(song.originalKey);
+        else preferFlats = FLAT_KEYS.has(targetKey);
+        renderSongView();
+      };
+
+      window.selectTargetKey = function (targetKey) {
+        const song = getCurrentSong();
+        if (!song) return;
+        const origRoot = parseKey(song.originalKey).root;
+        const targetRoot = parseKey(targetKey).root;
+        const origIdx = NOTE_TO_INDEX[origRoot] ?? 0;
+        const targetIdx = NOTE_TO_INDEX[targetRoot] ?? 0;
+        let diff = targetIdx - origIdx;
+        if (diff > 6) diff -= 12;
+        if (diff < -6) diff += 12;
+        semitoneShift = diff;
+        preferFlats = FLAT_KEYS.has(targetKey) || targetKey.includes('b');
+        renderSongView();
+      };
+
+      window.toggleAccidentalPref = function () {
+        preferFlats = !preferFlats;
+        renderSongView();
+      };
+
+      window.resetTranspose = function () {
+        const song = getCurrentSong();
+        semitoneShift = 0;
+        preferFlats = song ? FLAT_KEYS.has(song.originalKey) : false;
+        renderSongView();
+      };
+
+      window.bakeTransposeAsBase = function () {
+        const song = getCurrentSong();
+        if (!song || semitoneShift === 0) return;
+        const newKey = getDisplayKey(song);
+        openConfirmModal(
+          'Αποθήκευση Τόνου',
+          `Να αποθηκευτεί μόνιμα ο τόνος [${newKey}] ως ο νέος βασικός τόνος του "${song.title}";`,
+          () => {
+            song.originalKey = newKey;
+            song.updatedAt = Date.now();
+            song.rowGroups.forEach(rg => {
+              rg.columns.forEach(col => {
+                col.forEach(sec => {
+                  sec.rows.forEach(row => {
+                    row.forEach(cell => {
+                      cell.chords = transposeChordString(cell.chords, semitoneShift, preferFlats);
+                    });
+                  });
+                });
+              });
+            });
+            semitoneShift = 0;
+            saveRepertoire();
+            renderSongView();
+            showToast(`Αποθηκεύτηκε ο νέος τόνος: [${newKey}]`);
+          }
+        );
+      };
+
+      window.toggleEditLock = function () {
+        isEditMode = !isEditMode;
+        renderSongView();
+      };
+
+      // =========================================================
+      // 8. CELL, SECTION & META EDITING
+      // =========================================================
+      window.handleCellClick = function (rgIdx, colIdx, secIdx, rIdx, cIdx) {
+        if (!isEditMode || document.body.classList.contains('stage-fullscreen')) return;
+        const song = getCurrentSong();
+        if (!song) return;
+        const sec = song.rowGroups[rgIdx].columns[colIdx][secIdx];
+        const cell = sec.rows[rIdx][cIdx];
+
+        editingCell = { rgIdx, colIdx, secIdx, rIdx, cIdx };
+        const displayedChords = transposeChordString(cell.chords, semitoneShift, preferFlats);
+
+        document.getElementById('cell-modal-subtitle').textContent = `${sec.title} — Σειρά ${rIdx + 1}, Μέτρο ${cIdx + 1}`;
+        document.getElementById('cell-chord-input').value = displayedChords;
+        document.getElementById('cell-note-input').value = cell.note || '';
+        document.getElementById('cell-transpose-hint').classList.toggle('hidden', semitoneShift === 0);
+
+        document.getElementById('cell-modal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('cell-chord-input').focus(), 50);
+      };
+
+      window.setCellChordToX = function () {
+        document.getElementById('cell-chord-input').value = 'X';
+      };
+
+      window.saveCellEdit = function () {
+        const song = getCurrentSong();
+        if (!song || !editingCell) return;
+        const { rgIdx, colIdx, secIdx, rIdx, cIdx } = editingCell;
+        const inputChords = document.getElementById('cell-chord-input').value.trim();
+        const inputNote = document.getElementById('cell-note-input').value.trim();
+
+        const basePreferFlats = FLAT_KEYS.has(song.originalKey);
+        const baseChords = semitoneShift !== 0
+          ? transposeChordString(inputChords, -semitoneShift, basePreferFlats)
+          : inputChords;
+
+        song.rowGroups[rgIdx].columns[colIdx][secIdx].rows[rIdx][cIdx] = {
+          chords: baseChords,
+          note: inputNote
+        };
+        song.updatedAt = Date.now();
+
+        closeModal('cell-modal');
+        editingCell = null;
+        saveRepertoire();
+        renderSongView();
+      };
+
+      document.getElementById('cell-chord-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') saveCellEdit();
+      });
+      document.getElementById('cell-note-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') saveCellEdit();
+      });
+
+      window.openSectionModal = function (rgIdx, colIdx, secIdx) {
+        const song = getCurrentSong();
+        if (!song) return;
+        const sec = song.rowGroups[rgIdx].columns[colIdx][secIdx];
+        editingSection = { rgIdx, colIdx, secIdx };
+        document.getElementById('section-title-input').value = sec.title;
+        document.getElementById('section-note-input').value = sec.note || '';
+        document.getElementById('section-modal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('section-title-input').focus(), 50);
+      };
+
+      window.saveSectionEdit = function () {
+        const song = getCurrentSong();
+        if (!song || !editingSection) return;
+        const { rgIdx, colIdx, secIdx } = editingSection;
+        song.rowGroups[rgIdx].columns[colIdx][secIdx].title = document.getElementById('section-title-input').value.trim() || 'Ενότητα';
+        song.rowGroups[rgIdx].columns[colIdx][secIdx].note = document.getElementById('section-note-input').value.trim();
+        song.updatedAt = Date.now();
+        closeModal('section-modal');
+        editingSection = null;
+        saveRepertoire();
+        renderSongView();
+      };
+
+      window.addRowToSection = function (rgIdx, colIdx, secIdx) {
+        const song = getCurrentSong();
+        if (!song) return;
+        song.rowGroups[rgIdx].columns[colIdx][secIdx].rows.push([
+          { chords: '', note: '' },
+          { chords: '', note: '' },
+          { chords: '', note: '' },
+          { chords: '', note: '' }
+        ]);
+        song.updatedAt = Date.now();
+        saveRepertoire();
+        renderSongView();
+      };
+
+      window.removeRowFromSection = function (rgIdx, colIdx, secIdx) {
+        const song = getCurrentSong();
+        if (!song) return;
+        const rows = song.rowGroups[rgIdx].columns[colIdx][secIdx].rows;
+        if (rows.length > 1) {
+          rows.pop();
+          song.updatedAt = Date.now();
+          saveRepertoire();
+          renderSongView();
+        }
+      };
+
+      window.addSectionToColumn = function (rgIdx, colIdx) {
+        const song = getCurrentSong();
+        if (!song) return;
+        song.rowGroups[rgIdx].columns[colIdx].push({
+          title: 'Νέα Ενότητα',
+          note: '',
+          rows: makeRows([
+            [song.originalKey, song.originalKey, song.originalKey, song.originalKey],
+            [song.originalKey, song.originalKey, song.originalKey, song.originalKey]
+          ])
+        });
+        song.updatedAt = Date.now();
+        saveRepertoire();
+        renderSongView();
+      };
+
+      window.deleteSection = function (rgIdx, colIdx, secIdx) {
+        const song = getCurrentSong();
+        if (!song) return;
+        const sec = song.rowGroups[rgIdx].columns[colIdx][secIdx];
+        openConfirmModal('Διαγραφή Ενότητας', `Να διαγραφεί η ενότητα "${sec.title}";`, () => {
+          song.rowGroups[rgIdx].columns[colIdx].splice(secIdx, 1);
+          song.updatedAt = Date.now();
+          saveRepertoire();
+          renderSongView();
+        });
+      };
+
+      window.addRowGroup = function () {
+        const song = getCurrentSong();
+        if (!song) return;
+        song.rowGroups.push({ columns: [[], [], []] });
+        song.updatedAt = Date.now();
+        saveRepertoire();
+        renderSongView();
+      };
+
+      window.openEditSongMetaModal = function () {
+        const song = getCurrentSong();
+        if (!song) return;
+        document.getElementById('meta-title-input').value = song.title;
+        document.getElementById('meta-year-input').value = song.year || '';
+        populateKeySelect('meta-key-input', song.originalKey, ALL_KEYS);
+        document.getElementById('meta-modal').classList.remove('hidden');
+      };
+
+      window.saveSongMeta = function () {
+        const song = getCurrentSong();
+        if (!song) return;
+        const title = document.getElementById('meta-title-input').value.trim();
+        if (!title) return;
+        song.title = title;
+        song.year = document.getElementById('meta-year-input').value.trim();
+        song.originalKey = document.getElementById('meta-key-input').value;
+        song.updatedAt = Date.now();
+        closeModal('meta-modal');
+        saveRepertoire();
+        renderSongView();
+        showToast('Τα στοιχεία ενημερώθηκαν');
+      };
+
+      window.toggleGeneralNotesEdit = function () {
+        const song = getCurrentSong();
+        if (!song) return;
+        document.getElementById('general-notes-textarea').value = song.generalNotes || '';
+        document.getElementById('general-notes-display').classList.add('hidden');
+        document.getElementById('general-notes-editor').classList.remove('hidden');
+        document.getElementById('general-notes-textarea').focus();
+      };
+
+      window.cancelGeneralNotesEdit = function () {
+        document.getElementById('general-notes-editor').classList.add('hidden');
+        document.getElementById('general-notes-display').classList.remove('hidden');
+      };
+
+      window.saveGeneralNotes = function () {
+        const song = getCurrentSong();
+        if (!song) return;
+        song.generalNotes = document.getElementById('general-notes-textarea').value.trim();
+        song.updatedAt = Date.now();
+        cancelGeneralNotesEdit();
+        saveRepertoire();
+        renderSongView();
+        showToast('Οι σημειώσεις αποθηκεύτηκαν');
+      };
+
+      // =========================================================
+      // 9. FULL SCREEN STAGE MODE (ΠΛΗΡΗΣ ΟΘΟΝΗ)
+      // =========================================================
+      window.toggleFullscreen = function (enable) {
+        const shouldEnable = typeof enable === 'boolean'
+          ? enable
+          : !document.body.classList.contains('stage-fullscreen');
+
+        if (shouldEnable) {
+          document.body.classList.add('stage-fullscreen');
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          }
+        } else {
+          document.body.classList.remove('stage-fullscreen');
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+        }
+      };
+
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) {
+          document.body.classList.remove('stage-fullscreen');
+        }
+      });
+
+      const fsZone = document.getElementById('fs-exit-zone');
+      fsZone.addEventListener('touchstart', () => {
+        fsZone.classList.add('active');
+        clearTimeout(window._fsTouchTimer);
+        window._fsTouchTimer = setTimeout(() => fsZone.classList.remove('active'), 3000);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName;
+        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+        if (e.key === 'Escape') {
+          if (document.body.classList.contains('stage-fullscreen')) {
+            toggleFullscreen(false);
+          }
+          ['cell-modal', 'new-song-modal', 'meta-modal', 'section-modal', 'import-modal', 'confirm-modal'].forEach(closeModal);
+        } else if ((e.key === 'f' || e.key === 'F' || e.key === 'φ' || e.key === 'Φ') && !isTyping && currentSongId) {
+          e.preventDefault();
+          toggleFullscreen();
+        }
+      });
+
+      // =========================================================
+      // 10. BOOTSTRAP APP
+      // =========================================================
+      songs = loadRepertoire();
+      loadPrefs();
+      renderHome();
+    })();
+  </script>
+
+</body></html>
